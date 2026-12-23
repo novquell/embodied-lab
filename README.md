@@ -1,68 +1,101 @@
 # embodied-lab
 
-Web-based robot manipulation planning and digital twin visualization.
+**Web-based robot manipulation planning and digital twin visualization.**
 
 ## Overview
 
-**embodied-lab** is an embodied intelligence lab demo that lets you visualize a robot digital twin and plan manipulation tasks directly in the browser. The application ships as a pre-built static site, so it requires no backend services and can be served by any static file server. This repository includes everything needed to deploy it with nginx in a couple of commands.
+embodied-lab is a demo for embodied intelligence work that runs in the browser. It pairs a digital twin of a robot workspace with an interactive manipulation planner, so you can explore a scene, plan how the robot should reach and grasp, and preview the planned motion against the twin.
+
+The repository ships the pre-built static site (`site/`) together with the scripts and nginx configuration needed to serve it. There is no build step on the target host and no backend to operate: deployment is nginx in front of static files.
 
 ## Features
 
-- **Digital twin visualization** — interactive browser-based view of the robot and its workspace
-- **Manipulation planning** — plan and preview robot manipulation motions in the same environment
-- **Static-first architecture** — the entire demo runs client-side from files under `site/`; no server-side runtime required
-- **Deployment tooling** — prerequisite check script, one-step deploy script, and a ready-to-use nginx site configuration
+- **Digital twin view**—a browser-rendered representation of the robot and its workspace, used as the shared visual reference for planning.
+- **Manipulation planner**—interactive planning of grasp targets, end-effector poses, and motion paths, previewed in the twin.
+- **Pre-built static site**—`site/` contains `index.html` and its assets; nothing needs to be compiled or bundled at deploy time.
+- **Operational scripts**—`check.sh` verifies prerequisites and configuration, `deploy.sh` publishes the site to nginx.
+- **Configuration as code**—`nginx-site.conf` is version-controlled alongside the application, so the serving setup is reproducible and reviewable.
+- **Minimal footprint**—static HTML and assets only; no database, no server-side runtime, no service dependencies.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    Browser["Browser<br/>(client)"]
+
+    subgraph Server["Static host"]
+        Nginx["nginx<br/>server block: nginx-site.conf"]
+        Site["Static site<br/>site/index.html + assets"]
+        Nginx -->|serves| Site
+    end
+
+    Browser -->|HTTP request| Nginx
+    Site --> Twin["Digital twin view"]
+    Site --> Planner["Manipulation planner"]
+    Planner -.->|plan preview| Twin
+```
+
+The browser requests the application from nginx, which serves the pre-built static bundle. Inside the page, the digital twin view and the manipulation planner run together: the planner produces a candidate plan and the twin renders it in context.
 
 ## Quick Start
 
-**Prerequisites:** a Linux host with nginx installed, Bash, and sudo privileges.
+**Requirements:** `git`, `bash`, and `nginx`.
 
 ```bash
-# 1. Clone the repository
 git clone https://github.com/novquell/embodied-lab.git
 cd embodied-lab
 
-# 2. Verify prerequisites (nginx, permissions, etc.)
+# 1. Verify prerequisites and configuration
 ./check.sh
 
-# 3. Deploy the static site and install the nginx configuration
-sudo ./deploy.sh
+# 2. Publish the site and nginx configuration
+./deploy.sh
 ```
 
-Once deployment completes, open the server hostname or IP in your browser (for example, `http://localhost/`). Adjust `server_name` and the web root in `nginx-site.conf` if you are deploying to a custom domain or path.
+`deploy.sh` writes into the nginx configuration and web root, so it may require elevated privileges depending on your system. Re-open the site in a browser after it completes.
 
-<details>
-<summary>Manual deployment (alternative to <code>deploy.sh</code>)</summary>
+### Manual setup
+
+If you prefer to wire things up yourself:
+
+1. Copy `nginx-site.conf` into your nginx configuration (for example `/etc/nginx/conf.d/`) and adjust the web root and server name to match your environment.
+2. Point the web root at `site/`, or copy the contents of `site/` into the root referenced by the config.
+3. Validate and reload:
 
 ```bash
-sudo cp -r site/* /var/www/embodied-lab/
-sudo cp nginx-site.conf /etc/nginx/sites-available/embodied-lab
-sudo ln -s /etc/nginx/sites-available/embodied-lab /etc/nginx/sites-enabled/
 sudo nginx -t
-sudo systemctl reload nginx
+sudo nginx -s reload
 ```
-
-</details>
 
 ## Project Structure
 
-```
+```text
 embodied-lab/
-├── check.sh          # Pre-deployment environment checks
-├── deploy.sh         # Deploys the static site and nginx configuration
-├── nginx-site.conf   # nginx server block for serving the site
-└── site/             # Pre-built static site (served as-is)
-    ├── index.html
-    └── assets/
+├── check.sh           # Preflight checks: prerequisites, nginx config, site files
+├── deploy.sh          # Installs nginx-site.conf and publishes site/ to the web root
+├── nginx-site.conf    # nginx server block used to serve the demo
+├── site/              # Pre-built static site
+│   ├── index.html     # Application entry point
+│   └── assets/        # Scripts, styles, models, and other static assets
+└── README.md
 ```
 
 ## Roadmap
 
-- Additional manipulation planning algorithms and planner parameter controls
-- Robot model (URDF) import and scene editing
-- Trajectory export for use with external simulators and frameworks
-- Optional backend for persistent sessions and longer-running planning jobs
-- Automated tests and CI for the deployment scripts
+- [ ] Broaden the scene and robot library available in the twin
+- [ ] Add trajectory replay and step-through inspection of planned motions
+- [ ] Support importing and exporting scenes and plans
+- [ ] Provide a container image for one-command deployment
+- [ ] Add usage documentation and annotated walkthrough examples
+- [ ] Run `shellcheck` and `nginx -t` validation in CI on every pull request
+
+Roadmap items are intentions, not commitments; ordering may change as the demo evolves.
+
+## Contributing
+
+Contributing
+
+Contributions are welcome. Please open an issue to discuss larger changes before submitting a pull request, and keep deployment scripts shellcheck-clean.
 
 ## License
 
