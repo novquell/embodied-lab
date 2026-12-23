@@ -19,21 +19,7 @@ The repository ships the pre-built static site (`site/`) together with the scrip
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    Browser["Browser<br/>(client)"]
-
-    subgraph Server["Static host"]
-        Nginx["nginx<br/>server block: nginx-site.conf"]
-        Site["Static site<br/>site/index.html + assets"]
-        Nginx -->|serves| Site
-    end
-
-    Browser -->|HTTP request| Nginx
-    Site --> Twin["Digital twin view"]
-    Site --> Planner["Manipulation planner"]
-    Planner -.->|plan preview| Twin
-```
+![System architecture](docs/system_architecture.svg)
 
 The browser requests the application from nginx, which serves the pre-built static bundle. Inside the page, the digital twin view and the manipulation planner run together: the planner produces a candidate plan and the twin renders it in context.
 
